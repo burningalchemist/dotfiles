@@ -171,19 +171,31 @@ vim.api.nvim_create_autocmd({ "VimResized" }, {
 
 -- Package Updates with rebuilds
 vim.api.nvim_create_autocmd('PackChanged', {
+    group = vim.api.nvim_create_augroup('pack_build_hooks', { clear = true }),
     callback = function(ev)
-        local name, kind = ev.data.spec.name, ev.data.kind
-        if name == 'nvim-treesitter' and kind == 'update' then
-            if not ev.data.active then
+        local data = ev.data or {}
+        local name = (data.spec and data.spec.name) or ev.match
+        local kind = data.kind
+
+        if kind ~= 'install' and kind ~= 'update' then
+            return
+        end
+
+        if name == 'nvim-treesitter' then
+            if not data.active then
                 vim.cmd.packadd('nvim-treesitter')
             end
             vim.cmd('TSUpdate')
+        elseif name == 'CopilotChat.nvim' or name == 'CopilotChat' then
+            vim.system({ 'make', 'tiktoken' }, { cwd = data.path })
+        elseif name == 'blink.cmp' then
+            if not data.active then
+                vim.cmd.packadd('blink.lib')
+                vim.cmd.packadd('blink.cmp')
+            end
+            require('blink.cmp').build()
         end
-        if name == 'CopilotChat' and kind == 'update' then
-            if not ev.data.active then vim.cmd.packadd('CopilotChat') end
-            vim.cmd('make tiktoken')
-        end
-    end
+    end,
 })
 
 -- Make TS install a parser for each new filetype. To only use specific filetypes change pattern to a list of preferred

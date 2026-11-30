@@ -267,7 +267,7 @@ on_event("InsertEnter", function()
     })
 
     local cmp = require('blink.cmp')
-    cmp.build():pwait()
+--    cmp.build():pwait()
     cmp.setup({
         keymap = {
             preset = "default",
@@ -333,7 +333,9 @@ on_event("InsertEnter", function()
                 },
             }
         },
-        fuzzy = { implementation = "rust" },
+        fuzzy = {
+            implementation = "prefer_rust",
+        },
     })
 end)
 
