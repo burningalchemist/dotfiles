@@ -95,7 +95,6 @@ later(function()
         "https://github.com/neogitOrg/neogit",
         "https://github.com/kylechui/nvim-surround",
         "https://github.com/MagicDuck/grug-far.nvim",
-        "https://github.com/AckslD/nvim-neoclip.lua",
         "https://github.com/stevearc/aerial.nvim",
         "https://github.com/MeanderingProgrammer/render-markdown.nvim",
         "https://codeberg.org/andyg/leap.nvim",
@@ -203,13 +202,17 @@ later(function()
             ["<c-s>"] = "split",
             ["<c-v>"] = "vsplit",
             ["<c-t>"] = "tabnew",
+            ["<PageDown>"] = function(picker)
+                picker:move(10) -- or step/scroll action exposed by your artio version
+            end,
+            ["<PageUp>"] = function(picker)
+                picker:move(-10)
+            end,
             ["<c-k>"] = "openurl",
         },
     })
     -- Use Artio for UI select and input
     vim.ui.select = require("artio").select
-
-    require('neoclip').setup()
 
     require('leap').opts.preview = function(ch0, ch1, ch2)
         return not (

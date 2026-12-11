@@ -59,82 +59,64 @@ local function count(edit)
     return instances, files
 end
 
--- ## Ripgrep search using libuv pipes dumping output to quickfix list
+
+local active_rgqf ---@type vim.SystemObj?
+
+---@param search_term string
 local function rgqf(search_term)
-    if not search_term or search_term == "" then
-        return
+  if not search_term or search_term == "" then
+    return
+  end
+
+  local cwd = vim.fn.getcwd()
+  if cwd == vim.fn.expand("$HOME") or cwd == "/" then
+    vim.notify("Search blocked: Refusing to search home/root directory.", vim.log.levels.WARN)
+    return
+  end
+
+  if active_rgqf and active_rgqf.pid then
+    pcall(active_rgqf.kill, active_rgqf, 9)
+    active_rgqf = nil
+  end
+
+  local qf_title = "Ripgrep to qflist: " .. search_term
+  vim.fn.setqflist({}, " ", { title = qf_title, items = {} })
+
+  local proc ---@type vim.SystemObj
+  proc = vim.system({
+    "rg",
+    "--vimgrep",
+    "--smart-case",
+    "--no-heading",
+    "--no-messages",
+    "--",
+    search_term,
+    ".",
+  }, { cwd = cwd, text = true }, function(res)
+    if active_rgqf ~= proc then
+      return
     end
+    active_rgqf = nil
 
-    local qf_title = "Ripgrep to qflist: " .. search_term
-    -- Clear quickfix list immediately
-    vim.fn.setqflist({}, ' ', { title = qf_title, items = {} })
+    vim.schedule(function()
+      if res.code == 0 or res.code == 1 then
+        local lines = vim.split(res.stdout or "", "\n", { trimempty = true })
+        vim.fn.setqflist({}, "r", { title = qf_title, lines = lines })
 
-    -- Initialize libuv pipes for stdout and stderr
-    local stdout = vim.uv.new_pipe(false)
-    local stderr = vim.uv.new_pipe(false)
-
-    local chunks = {}
-    local err_chunks = {}
-
-    local cmd = "rg"
-    local args = { "--vimgrep", "--smart-case", "--no-heading", "--no-messages", "--", search_term, "." }
-
-    -- Spawn the process asynchronously
-    local handle, pid
-    handle, pid = vim.uv.spawn(cmd, {
-        args = args,
-        stdio = { nil, stdout, stderr },
-        cwd = vim.fn.getcwd()
-    }, function(code, signal)
-        -- check for nil handle to avoid errors if the process failed to start
-        if not handle then
-            vim.notify("Failed to spawn ripgrep: " .. tostring(pid), vim.log.levels.ERROR)
-            return
+        if #lines > 0 then
+          vim.cmd("copen")
         end
-        stdout:read_stop()
-        stderr:read_stop()
-        stdout:close()
-        stderr:close()
-        handle:close()
-
-        -- Schedule UI updates back to the Neovim main event loop
-        vim.schedule(function()
-            if code == 0 or code == 1 then
-                local full_output = table.concat(chunks)
-                local lines = vim.split(full_output, "\n", { trimempty = true })
-
-                vim.fn.setqflist({}, 'r', { title = qf_title, lines = lines })
-                vim.cmd("copen")
-
-                vim.notify(string.format("Found %d matches.", #lines), vim.log.levels.INFO)
-            else
-                local err_output = table.concat(err_chunks)
-                vim.notify(string.format("Ripgrep failed (Code %d): %s", code, err_output), vim.log.levels.ERROR)
-            end
-        end)
+        vim.notify(string.format("Found %d matches.", #lines), vim.log.levels.INFO)
+      else
+        vim.notify(
+          string.format("Ripgrep failed (Code %d): %s", res.code, res.stderr or ""),
+          vim.log.levels.ERROR
+        )
+      end
     end)
+  end)
 
-    -- If the process failed to even start
-    if not handle then
-        vim.notify("Failed to spawn ripgrep: " .. tostring(pid), vim.log.levels.ERROR)
-        return
-    end
-
-    -- Start reading streaming data from stdout pipe asynchronously
-    vim.uv.read_start(stdout, function(err, data)
-        assert(not err, err)
-        if data then
-            table.insert(chunks, data)
-        end
-    end)
-
-    -- Start reading streaming data from stderr pipe asynchronously
-    vim.uv.read_start(stderr, function(err, data)
-        assert(not err, err)
-        if data then
-            table.insert(err_chunks, data)
-        end
-    end)
+  active_rgqf = proc
 end
 
 -- Exported function to prompt user for a search term and call rgqf
@@ -142,6 +124,32 @@ function RgSearch()
     vim.ui.input({ prompt = "Ripgrep term: " }, function(input)
         if input then
             rgqf(input)
+        end
+    end)
+end
+
+function Yank_history()
+    local regs = { '"', "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
+    local items, seen = {}, {}
+
+    for _, r in ipairs(regs) do
+        local text = vim.fn.getreg(r)
+        if text ~= "" and not seen[text] then
+            seen[text] = true
+            table.insert(items, { reg = r, text = text })
+        end
+    end
+
+    vim.ui.select(items, {
+        prompt = "Yank History:",
+        format_item = function(item)
+            local preview = item.text:gsub("\n", " ↵ "):sub(1, 80)
+            return string.format('[%s] %s', item.reg, preview)
+        end,
+    }, function(choice)
+        if choice then
+            vim.fn.setreg('"', choice.text)
+            vim.api.nvim_put(vim.split(choice.text, "\n"), "c", true, true)
         end
     end)
 end

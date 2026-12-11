@@ -166,9 +166,7 @@ vim.keymap.set("n", "<leader>gD", function() require('artio_ext').declarations()
 vim.keymap.set("n", "<leader>gq", function() require('artio_ext').qflist() end, {
     desc = "Switch quickfix list",
 })
-vim.keymap.set("n", "<leader>yl", function() require('artio_ext').neoclip() end, {
-    desc = "Yank history",
-})
+vim.keymap.set("n", "<leader>fy", Yank_history, { desc = "Yank history" })
 vim.keymap.set("n", "<leader>ff", function()
     local depth_limit = ""
     if vim.fn.getcwd() == vim.fn.expand("~") then

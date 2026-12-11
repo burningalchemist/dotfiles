@@ -105,6 +105,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end,
 })
 
+
 -- FIXME: Validate and remove if 0.13 handles it well
 -- -- ### Disable line wrapping in markdown files (excluding floating windows)
 -- vim.api.nvim_create_autocmd("FileType", {

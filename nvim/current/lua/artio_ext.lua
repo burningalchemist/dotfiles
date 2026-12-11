@@ -3,8 +3,6 @@ local config = require("artio.config")
 local utils = require("artio.utils")
 
 local base_dir = vim.fn.getcwd(0)
-local active_job = nil
-local active_stdout = nil
 
 local function resolve_locs(results)
     local locs = {}
@@ -13,7 +11,7 @@ local function resolve_locs(results)
             local uri = loc.uri or loc.targetUri
             local range = loc.range or loc.targetSelectionRange
             if uri and range then
-                local filename = vim.uri_to_fname(uri)
+                local filename = vim.uri.to_fname(uri)
                 locs[#locs + 1] = {
                     filename = filename,
                     bufnr = vim.fn.bufadd(filename),
@@ -26,95 +24,91 @@ local function resolve_locs(results)
     return locs
 end
 
+
+local active_proc ---@type vim.SystemObj?
+
 local function kill_zombie_search()
-    if active_job and not active_job:is_closing() then
-        active_job:kill(15)
-        active_job:close()
-        active_job = nil
-    end
-    if active_stdout and not active_stdout:is_closing() then
-        active_stdout:read_stop()
-        active_stdout:close()
-        active_stdout = nil
+    if active_proc and active_proc.pid then
+        pcall(active_proc.kill, active_proc, 9)
+        active_proc = nil
     end
 end
 
+---@param input string
+---@param opts? { cmd?: string, cwd?: string }
+---@return table[]
 local function rg_async(input, opts)
-    kill_zombie_search() -- Instantly terminate the previous ripgrep process
+    kill_zombie_search()
 
     opts = opts or {}
-    if opts.cwd == vim.fn.expand("$HOME") or base_dir == "/" then
+    local cwd = opts.cwd or vim.fn.getcwd(0)
+    if cwd == vim.fn.expand("$HOME") or cwd == "/" then
         vim.notify("Search blocked: Refusing to crash on home/root directory.", vim.log.levels.WARN)
         return {}
     end
 
-    local prg = vim.split(opts.cmd, " ")
-    local max_items = 1000 -- Never load more than 1000 items into memory
-    local args = { "--no-heading", "--no-mmap", "--max-columns=" .. max_items, "-j", "2", "--",
-        input, opts.cwd }
-    args = vim.list_extend(vim.list_slice(prg, 2), args)
+    local prg = vim.split(opts.cmd or vim.o.grepprg, " ", { trimempty = true })
+    local max_items = 1000
+    local cmd = { prg[1] }
+    vim.list_extend(cmd, vim.list_slice(prg, 2))
+    vim.list_extend(cmd, {
+        "--no-heading",
+        "--no-mmap",
+        "--max-columns=" .. max_items,
+        "-j", "2",
+        "--",
+        input,
+        cwd,
+    })
+
     local items = {}
     local partial_line = ""
-    local is_done = false -- Flag to signal when the async stream is complete
-    active_stdout = vim.uv.new_pipe(false)
+    local is_done = false
 
-    active_job, _ = vim.uv.spawn(prg[1],
-        ---@diagnostic disable-next-line: missing-fields
-        {
-            args = args,
-            stdio = { nil, active_stdout, nil },
-            cwd = base_dir
-        }, vim.schedule_wrap(function(_, _)
-            kill_zombie_search()
-        end))
-
-    -- Stream data line-by-line
-    vim.uv.read_start(active_stdout, function(err, data)
-        assert(not err, err)
-        if data then
-            if #items >= max_items then return end
+    active_proc = vim.system(cmd, {
+        cwd = cwd,
+        text = false,
+        stdout = function(err, data)
+            if err or not data then
+                is_done = true
+                return
+            end
+            if #items >= max_items then
+                return
+            end
 
             local chunk = partial_line .. data
             local from = 1
             while true do
                 local find_start, find_end = string.find(chunk, "\n", from, true)
-                if not find_start then break end
+                if not find_start then
+                    break
+                end
 
                 local line = string.sub(chunk, from, find_start - 1)
                 from = find_end + 1
 
-                local file, lnum, col, _ = string.match(line, "([^:]+):(%d+):(%d+):(.*)")
+                local file, lnum, col = string.match(line, "([^:]+):(%d+):(%d+):")
                 if file and lnum then
-                    table.insert(items, {
+                    items[#items + 1] = {
                         id = #items + 1,
                         v = { vim.fs.abspath(file), tonumber(lnum), tonumber(col) },
-                        text = line
-                    })
-                end
-
-                if #items >= max_items then
-                    vim.schedule(function()
-                        kill_zombie_search()
+                        text = line,
+                    }
+                    if #items >= max_items then
                         is_done = true
-                    end)
-                    break
+                        vim.schedule(kill_zombie_search)
+                        break
+                    end
                 end
             end
             partial_line = string.sub(chunk, from)
-        else
-            if active_stdout and not active_stdout:is_closing() then
-                active_stdout:read_stop()
-                active_stdout:close()
-            end
-            is_done = true
-        end
+        end,
+    }, function()
+        is_done = true
     end)
 
-    local wait_success = vim.wait(100, function()
-        return is_done == true
-    end, 10)
-
-    if not wait_success then
+    if not vim.wait(100, function() return is_done end, 10) then
         kill_zombie_search()
         vim.notify("Search timed out. Results may be incomplete.", vim.log.levels.WARN)
     end
