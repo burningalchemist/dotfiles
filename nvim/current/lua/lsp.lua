@@ -7,18 +7,18 @@ lsp.inlay_hint.enable()
 
 -- ## Common
 lsp.enable({
-    "lua_ls",
-    "gopls",
-    "tsc",
-    "vue_ls",
-    "basedpyright",
-    "ruff",
-    "zls",
-    "terraformls",
-    "terragrunt_ls",
-    "dprint",
-    "sourcekit",
-    "tinymist"
+    "lua_ls",        -- Lua LSP
+    "gopls",         -- Golang LSP
+    "tsc",           -- TypeScript LSP
+    "vue_ls",        -- VueJS LSP
+    "basedpyright",  -- Python LSP (Pyright fork with better support for virtual environments)
+    "ruff",          -- Python Linter
+    "zls",           -- Zig LSP
+    "terraformls",   -- Terraform LSP
+    "terragrunt_ls", -- Terragrunt LSP
+    "dprint",        -- Formatter for JSON, YAML, Markdown, TOML, Dockerfiles
+    "sourcekit",     -- Swift
+    "tinymist"       -- Typst
 })
 
 -- ## Lua
@@ -121,7 +121,7 @@ lsp.config.zls = {
 -- ## Dprint (JSON, YAML, Markdown, TOML, Dockerfiles formatter)
 lsp.config.dprint = {
     cmd = { "dprint", "lsp" },
-    filetypes = { 'json', 'jsonc', 'markdown', 'toml', 'yaml', 'dockerfile' },
+    filetypes = { 'json', 'jsonc', 'markdown', 'toml', 'yaml', 'dockerfile', 'html' },
     root_markers = { "dprint.json", ".dprint.json", "dprint.jsonc", ".dprint.jsonc" },
     settings = {
         dprint = {

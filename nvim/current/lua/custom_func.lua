@@ -86,6 +86,11 @@ local function rgqf(search_term)
         stdio = { nil, stdout, stderr },
         cwd = vim.fn.getcwd()
     }, function(code, signal)
+        -- check for nil handle to avoid errors if the process failed to start
+        if not handle then
+            vim.notify("Failed to spawn ripgrep: " .. tostring(pid), vim.log.levels.ERROR)
+            return
+        end
         stdout:read_stop()
         stderr:read_stop()
         stdout:close()

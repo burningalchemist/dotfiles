@@ -16,7 +16,7 @@ vim.opt.splitright = true
 vim.opt.smoothscroll = true
 vim.opt.showmatch = false
 vim.opt.sessionoptions = "buffers,curdir,folds,globals,tabpages,winpos,winsize"
-vim.opt.iskeyword:append({ '-' })
+vim.opt.iskeyword:append('-')
 vim.opt.list = false
 vim.opt.signcolumn = "yes"
 vim.opt.fixeol = false
@@ -45,6 +45,7 @@ vim.o.pumborder = "rounded"
 vim.o.diffopt = "internal,filler,closeoff,algorithm:patience,indent-heuristic,linematch:40"
 vim.o.undofile = true
 vim.o.conceallevel = 2
+vim.o.showtabline = 1
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 vim.g.loaded_netrwSettings = 1
@@ -53,19 +54,15 @@ vim.g.loaded_tutor_mode_plugin = 1
 
 -- ## Cmd Options
 vim.cmd.syntax("off")
+-- ### Enable builtin plugins
+vim.cmd.packadd("nvim.undotree") -- Enable Undotree
+vim.cmd.packadd("cfilter")       -- Enable CFilter/Lfilter
 
--- Enable Undotree
-vim.cmd.packadd("nvim.undotree")
--- Enable CFilter/Lfilter
-vim.cmd.packadd("cfilter")
 
 -- # Extra Settings
 -- ## Diagnostics
 vim.diagnostic.config {
-    --    virtual_text = false,
-    --    update_in_insert = true,
     float = {
-        -- UI
         border = "single",
         focusable = true
     },
@@ -99,8 +96,14 @@ if vim.fn.executable("rg") == 1 then
 end
 
 -- ## Treesitter parser to filetype custom mapping
-vim.treesitter.language.register("markdown", "octo")
-vim.treesitter.language.register('git_config', 'gitconfig')
-vim.treesitter.language.register('ssh_config', 'sshconfig')
-vim.treesitter.language.register('bash', 'sh')
-vim.treesitter.language.register('ini', 'conf')
+local ts_filetypes = {
+    markdown = { "octo" },
+    git_config = { "gitconfig" },
+    ssh_config = { "sshconfig" },
+    bash = { "sh" },
+    ini = { "conf" },
+}
+
+for lang, fts in pairs(ts_filetypes) do
+    vim.treesitter.language.register(lang, fts)
+end

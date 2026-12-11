@@ -30,6 +30,19 @@ require("lualine").setup({
     options = {
         icons_enabled = false,
         section_separators = "",
+        always_show_tabline = false,
+    },
+    tabline = {
+        lualine_z = {
+            {
+                "tabs",
+                mode = 1,                   -- Tabname mode
+                max_length = vim.o.columns, -- Prevents lualine from truncating names early
+                cond = function()
+                    return #vim.fn.gettabinfo() > 1
+                end,
+            },
+        },
     },
     sections = {
         lualine_c = {
@@ -46,7 +59,13 @@ require("lualine").setup({
     }
 })
 
+
 require("nvim-tree").setup({
+    diagnostics = {
+        enable = true,
+        show_on_dirs = true, -- Highlights parent folders if a file inside has an error
+        show_on_open_dirs = false,
+    },
     filters = {
         dotfiles = false,
     },
@@ -85,7 +104,6 @@ later(function()
         "https://github.com/stevearc/oil.nvim",
         "https://github.com/pwntester/octo.nvim",
         "https://github.com/brenoprata10/nvim-highlight-colors",
-        --        "https://github.com/esmuellert/codediff.nvim", -- Feels AI-sloppy, dozens of commits per day, not sure if I want to trust it yet.
         "https://github.com/dlyongemallo/diffview.nvim",
         "https://github.com/milanglacier/minuet-ai.nvim",
         { src = "file:///Users/sergei/Projects/mjolnr.nvim", name = "mjolnr.nvim" },
@@ -267,7 +285,7 @@ on_event("InsertEnter", function()
     })
 
     local cmp = require('blink.cmp')
---    cmp.build():pwait()
+    --    cmp.build():pwait()
     cmp.setup({
         keymap = {
             preset = "default",

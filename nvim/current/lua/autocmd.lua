@@ -12,6 +12,7 @@ vim.api.nvim_create_autocmd("BufEnter", {
     end
 })
 
+-- ### Show a notification when starting and stopping recording
 vim.api.nvim_create_autocmd("RecordingEnter", {
     callback = function(ctx)
         vim.opt.cmdheight = 1
@@ -22,6 +23,7 @@ vim.api.nvim_create_autocmd("RecordingEnter", {
     end
 })
 
+--- ### Reset cmdheight when recording stops
 vim.api.nvim_create_autocmd("RecordingLeave", {
     callback = function()
         vim.opt.cmdheight = 0
@@ -32,14 +34,6 @@ vim.api.nvim_create_autocmd("RecordingLeave", {
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "yaml",
     command = "setlocal indentexpr=",
-})
-
--- ### Set gitcommit filetype for Neogit to enable cmp-git
-vim.api.nvim_create_augroup("neogit", {})
-vim.api.nvim_create_autocmd("FileType", {
-    group = "neogit",
-    pattern = "NeogitCommitMessage",
-    command = "silent! set filetype=gitcommit",
 })
 
 -- ### Close NvimTree if it's the last window open when quitting Neovim
@@ -65,9 +59,8 @@ vim.api.nvim_create_autocmd("QuitPre", {
     end
 })
 
-
 -- ### Use LspAttach autocommand to only map the following keys after the language server attaches to the current
---     buffer
+-- buffer
 vim.api.nvim_create_autocmd('LspAttach', {
     group = vim.api.nvim_create_augroup('UserLspConfig', {}),
     callback = function(ev)
@@ -112,18 +105,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end,
 })
 
--- ## Disable line wrapping in markdown files (excluding floating windows)
-vim.api.nvim_create_autocmd("FileType", {
-    pattern = { "markdown", "markdown_inline" },
-    callback = function()
-        -- Ensure it's a regular window and NOT a floating/popup window
-        if vim.fn.win_gettype() ~= "popup" then
-            vim.opt_local.wrap = false
-        end
-    end,
-})
+-- FIXME: Validate and remove if 0.13 handles it well
+-- -- ### Disable line wrapping in markdown files (excluding floating windows)
+-- vim.api.nvim_create_autocmd("FileType", {
+--     pattern = { "markdown", "markdown_inline" },
+--     callback = function()
+--         -- Ensure it's a regular window and NOT a floating/popup window
+--         if vim.fn.win_gettype() ~= "popup" then
+--             vim.opt_local.wrap = false
+--         end
+--     end,
+-- })
 
--- ## Disable conceal in JSON files to prevent hiding of characters like quotes and brackets, which can make editing
+-- ### Disable conceal in JSON files to prevent hiding of characters like quotes and brackets, which can make editing
 -- more difficult
 vim.api.nvim_create_autocmd("FileType", {
     pattern = { "json", "jsonc", "json5" },
@@ -132,7 +126,7 @@ vim.api.nvim_create_autocmd("FileType", {
     end,
 })
 
--- ## Stop Copilot LSP on exit to prevent potential issues with hanging processes
+-- ### Stop Copilot LSP on exit to prevent potential issues with hanging processes
 vim.api.nvim_create_autocmd("VimLeavePre", {
     callback = function()
         local clients = vim.lsp.get_clients({ name = "copilot" })
@@ -149,7 +143,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
     desc = "Graceful Copilot teardown",
 })
 
--- Zoom in the split under the cursor when it's focused using Ctrl-W z, then zoom out when the same key combination
+-- ### Zoom in the split under the cursor when it's focused using Ctrl-W z, then zoom out when the same key combination
 -- is used again
 vim.api.nvim_create_autocmd("WinEnter", {
     callback = function()
@@ -160,7 +154,7 @@ vim.api.nvim_create_autocmd("WinEnter", {
     desc = "Zoom in the split under the cursor when it's focused",
 })
 
--- Resize splits if window got resized
+-- ### Resize splits if window got resized
 vim.api.nvim_create_autocmd({ "VimResized" }, {
     callback = function()
         local current_tab = vim.fn.tabpagenr()
@@ -169,7 +163,7 @@ vim.api.nvim_create_autocmd({ "VimResized" }, {
     end,
 })
 
--- Package Updates with rebuilds
+-- ### Package Updates with rebuilds
 vim.api.nvim_create_autocmd('PackChanged', {
     group = vim.api.nvim_create_augroup('pack_build_hooks', { clear = true }),
     callback = function(ev)
@@ -198,8 +192,8 @@ vim.api.nvim_create_autocmd('PackChanged', {
     end,
 })
 
--- Make TS install a parser for each new filetype. To only use specific filetypes change pattern to a list of preferred
--- filetypes (not languages).
+-- ### Make TS install a parser for each new filetype. To only use specific filetypes change pattern to a list of
+-- preferred filetypes (not languages).
 vim.api.nvim_create_autocmd("FileType", {
     pattern = { "*" },
     callback = function(args)
@@ -238,6 +232,7 @@ vim.api.nvim_create_autocmd("FileType", {
     end,
 })
 
+-- ### Lazy Load Octo plugin on typing `Octo` command
 vim.api.nvim_create_user_command('Octo', function(opts)
     local misc = require('mini.misc')
     misc.safely('now', function()
