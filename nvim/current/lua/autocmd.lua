@@ -14,19 +14,21 @@ vim.api.nvim_create_autocmd("BufEnter", {
 
 -- ### Show a notification when starting and stopping recording
 vim.api.nvim_create_autocmd("RecordingEnter", {
-    callback = function(ctx)
-        vim.opt.cmdheight = 1
-        local msg = string.format("Key:  %s\nFile: %s", vim.fn.reg_recording(), ctx.file)
-        vim.notify(msg, vim.log.levels.INFO, {
-            annote = "Recording"
+    callback = function()
+        vim.notify("Recording into register '" .. vim.fn.reg_recording() .. "'", vim.log.levels.INFO, {
+            key = "macro_recording",
+            ttl = math.huge,
+            annote = "Macro"
         })
     end
 })
-
---- ### Reset cmdheight when recording stops
 vim.api.nvim_create_autocmd("RecordingLeave", {
     callback = function()
-        vim.opt.cmdheight = 0
+        vim.notify("Recording stopped", vim.log.levels.INFO, {
+            key = "macro_recording",
+            ttl = 0,
+            annote = "Macro"
+        })
     end
 })
 

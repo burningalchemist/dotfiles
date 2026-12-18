@@ -63,7 +63,7 @@ require("lualine").setup({
 require("nvim-tree").setup({
     diagnostics = {
         enable = true,
-        show_on_dirs = true, -- Highlights parent folders if a file inside has an error
+        show_on_dirs = true,
         show_on_open_dirs = false,
     },
     filters = {
@@ -75,14 +75,27 @@ require("nvim-tree").setup({
     update_focused_file = {
         enable = true,
         update_root = { enable = true },
+        exclude = function(event)
+            local ft = vim.bo[event.buf].filetype
+            return ft == "pager" or ft == "cmd" or ft == "msg" or ft == "dialog"
+        end,
+    },
+    actions = {
+        open_file = {
+            window_picker = {
+                exclude = {
+                    filetype = { "notify", "packer", "qf", "diff", "fugitive", "fugitiveblame", "pager", "cmd", "msg", "dialog" },
+                    buftype = { "nofile", "terminal", "help" },
+                },
+            },
+        },
     },
     on_attach = function(bufnr)
         local api = require("nvim-tree.api")
         api.map.on_attach.default(bufnr)
-        vim.keymap.set('n', '.', api.tree.change_root_to_node, { buffer = bufnr })
-        vim.keymap.set('n', 'C', api.node.run.cmd, { buffer = bufnr })
+        vim.keymap.set("n", ".", api.tree.change_root_to_node, { buffer = bufnr })
+        vim.keymap.set("n", "C", api.node.run.cmd, { buffer = bufnr })
     end,
-
 })
 
 -- ## Load the rest of the plugins after startup to improve startup time

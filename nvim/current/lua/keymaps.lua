@@ -190,8 +190,8 @@ vim.keymap.set("n", "<leader>nr", "<cmd>NvimTreeRefresh<cr>", { desc = "Refresh 
 -- ## Remap Macro Recording
 -- Since 0.13+ 'Q' is mapped to multicursor spawn, with <C-L> to remove all cursors.
 vim.keymap.set('n', 'q', '<nop>', { noremap = true })
-vim.keymap.set('n', 'M-q', 'q', { noremap = true, desc = 'Record macro' })
-vim.keymap.set('n', '<M-Q>', 'Q', { noremap = true, desc = 'Replay last register' })
+vim.keymap.set("n", "q=", "q=", { noremap = true, desc = "Toggle multicursor follow mode" })
+vim.keymap.set('n', '<M-q>', 'q', { noremap = true, desc = 'Record macro' })
 
 -- ## Leap Mappings (like `s` in vim-sneak, :help leap-mappings)
 vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
