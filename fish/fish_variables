@@ -1,0 +1,4 @@
+# This file contains fish universal variable definitions.
+# VERSION: 3.0
+SETUVAR __fish_webconfig_theme_notification:set\x2dtheme\x2dv1\x2d\x235
+SETUVAR fish_user_paths:/Users/sergei/\x2eghcup/bin\x1e/Users/sergei/\x2ejabba/jdk/zulu\x401\x2e17\x2e0\x2d13/Contents/Home/bin\x1e/opt/homebrew/opt/rustup/bin\x1e/Users/sergei/Downloads/zig\x2d0\x2e17\x2e1/zls\x1e/opt/homebrew/bin\x1e/opt/homebrew/sbin\x1e/Users/sergei/\x2elocal/bin\x1e/Users/sergei/go/bin\x1e/Users/sergei/Downloads/zig\x2d0\x2e17\x2e1
