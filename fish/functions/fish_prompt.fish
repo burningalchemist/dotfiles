@@ -21,19 +21,6 @@ function fish_prompt
                         git rev-parse --git-dir >/dev/null 2>&1
                 end
         
-                function _hg_branch_name
-                        echo (hg branch 2>/dev/null)
-                end
-        
-                function _is_hg_dirty
-                        set -l stat (hg status -mard 2>/dev/null)
-                        test -n "$stat"
-                end
-        
-                function _is_hg_repo
-                        fish_print_hg_root >/dev/null
-                end
-        
                 function _repo_branch_name
                         _$argv[1]_branch_name
                 end
@@ -43,10 +30,7 @@ function fish_prompt
                 end
         
                 function _repo_type
-                        if _is_hg_repo
-                                echo hg
-                                return 0
-                        else if _is_git_repo
+                        if _is_git_repo
                                 echo git
                                 return 0
                         end
@@ -60,16 +44,6 @@ function fish_prompt
         set -l green (set_color -o green)
         set -l blue (set_color -o blue)
         set -l normal (set_color --reset)
-    
-        set -l arrow_color "$green"
-        if test $__last_command_exit_status != 0
-                set arrow_color "$red"
-        end
-    
-        set -l arrow "$arrow_color➜ "
-        if fish_is_root_user
-                set arrow "$arrow_color# "
-        end
     
         set -l cwd $green(prompt_pwd)
     
